@@ -9,14 +9,9 @@ import org.wpilib.framework.OpModeRobot;
 import dev.doglog.DogLog;
 import dev.doglog.DogLogOptions;
 import first.robot.examples.mechanisms.Clock;
-import first.robot.swerve.SwerveClient;
-import first.robot.swerve.SwerveDaemon;
 import first.robot.constants.SwerveConstants;
 
 public class Robot extends OpModeRobot {
-  SwerveClient[] sc = new SwerveClient[SwerveConstants.SWERVE_CLIENT_COUNT];
-  SwerveDaemon sd = new SwerveDaemon().setLogging(true).setName("Main SwerveDaemon");
-
   /**
    * Constructs a new robot instance.
    */
@@ -29,7 +24,6 @@ public class Robot extends OpModeRobot {
    */
   @Override
   public void robotPeriodic() {
-    sd.periodic(sc);
     Scheduler.getDefault().run();
   }
 }
