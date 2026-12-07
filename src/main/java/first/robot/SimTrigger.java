@@ -6,8 +6,8 @@ package first.robot;
  */
 import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.NonNull;
+import org.wpilib.telemetry.TelemetryTable;
 import org.wpilib.tunable.TunableBoolean;
-import dev.doglog.DogLog;
 
 public class SimTrigger {
   private TunableBoolean state;
@@ -17,12 +17,11 @@ public class SimTrigger {
    * Constructs a new sim trigger instance with the specified parameters.
    *
    * @param defaultState state
-   * @param name logged to DogLog
    */
   SimTrigger(boolean defaultState, @NonNull String name) {
     state = TunableBoolean.create(defaultState);
     this.name = name;
-    this.state = DogLog.tunable(this.name, defaultState);
+    
   }
 
   /**
