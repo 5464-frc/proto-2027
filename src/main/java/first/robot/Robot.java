@@ -3,20 +3,29 @@
 // the WPILib BSD license file in the root directory of this project.
 package first.robot;
 
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.epilogue.Epilogue;
+import org.wpilib.epilogue.Logged;
 import org.wpilib.framework.OpModeRobot;
-import dev.doglog.DogLog;
-import dev.doglog.DogLogOptions;
+import org.wpilib.system.DataLogManager;
 import first.robot.examples.mechanisms.Clock;
 import first.robot.constants.SwerveConstants;
 
+@Logged
 public class Robot extends OpModeRobot {
+  MotorDaemon mDaemon = new MotorDaemon();
+
   /**
    * Constructs a new robot instance.
    */
   public Robot() {
-    DogLog.setOptions(new DogLogOptions().withCaptureDs(true));
+    DataLogManager.start();
+    DriverStation.startDataLog(DataLogManager.getLog());
   }
 
   /**
@@ -25,5 +34,6 @@ public class Robot extends OpModeRobot {
   @Override
   public void robotPeriodic() {
     Scheduler.getDefault().run();
+    Epilogue.update(this);
   }
 }
