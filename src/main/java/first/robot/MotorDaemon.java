@@ -1,34 +1,36 @@
 package first.robot;
 
-import java.lang.reflect.Type;
+import java.io.File;
 import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.LinkedHashMap;
 import java.util.UUID;
-import org.wpilib.command3.Command;
+import java.util.Map.Entry;
 import org.wpilib.command3.Coroutine;
-import org.wpilib.telemetry.Telemetry;
+import org.wpilib.system.Filesystem;
+import swervelib.commands3.SwerveParser;
+import yams.commands3.config.SwerveDriveConfig;
+import yams.commands3.swerve.SwerveDrive;
 
 public class MotorDaemon implements CommandFactory {
-  static class Packet<T> {
-    RequestType requestType;
-    Optional<T> data = Optional.empty();
-
-    Packet(T data, RequestType type) {
-      if (data != null) {
-        this.data = Optional.of(data);
-      }
-
-      this.requestType = type;
-    }
-  }
-
+  /**
+   * RequestType
+   * used to determine handling / logging of request in the associated packet.
+   */
   enum RequestType {
     GET,
     POST,
     LOG
+  }
+
+  /**
+   * Packet
+   *
+   * contains a function which is run using the yagsl-configured swerve system
+   */
+  public interface Packet {
+    RequestType getRequestType();
+
+    Packet execute(SwerveDrive sDrive, SwerveDriveConfig sDriveConfig);
   }
 
   /**
@@ -37,8 +39,7 @@ public class MotorDaemon implements CommandFactory {
    * motor libraries
    * internally contains a packet format, response list, and handler
    */
-  public static class ServeMotor {
-
+  private class ServeMotor {
     /**
      * Packet
      *
@@ -50,58 +51,33 @@ public class MotorDaemon implements CommandFactory {
      * T *should* be a LinkedHashMap<String,data>
      * all items in map will be logged.
      */
+    private LinkedHashMap<UUID, Packet> requestList;
+    private HashMap<UUID, Packet> returnList;
 
-    static Map<UUID, Packet<?>> requestHashMap = new HashMap<>(16);
-    static List<UUID> requestOrder = new LinkedList<>();
-    static Map<UUID, Optional<Packet<?>>> returnHashMap = new HashMap<>(16);
-
-    public static <T> UUID acceptRequest(Packet<T> request) {
-      UUID requestId = UUID.randomUUID();
-      requestHashMap.put(requestId, request);
-      requestOrder.add(requestId);
-      returnHashMap.put(requestId, Optional.empty());
-      return requestId;
+    ServeMotor() {
+      requestList = new LinkedHashMap<>();
+      returnList = new HashMap<>();
     }
 
-    public <T> Optional<Packet<T>> getReturnValue(Type t, UUID id) {
-      Optional<Packet<?>> fetchValue = returnHashMap.get(id);
-      // o(n) request in linked list isn't ideal
-      if (fetchValue.isEmpty()) {
-        return Optional.empty();
-      }
-      if (fetchValue.get().getClass() != t) {
-        // TODO: actually log
-        System.err.println("Mismatch in response type");
-        return Optional.empty();
-      }
-      return Optional.of(castPacket(fetchValue.get()));
+    @SuppressWarnings("unused")
+    public UUID acceptRequest(Packet p) {
+      UUID latest = UUID.randomUUID();
+      requestList.put(latest, p);
+      returnList.put(latest, null);
+      return latest;
+    }
+
+    Entry<UUID, Packet> getRequest() {
+      return requestList.pollFirstEntry();
     }
   }
 
-  // ONLY USE WHEN CHECKED
-  @SuppressWarnings("unchecked")
-  private static <T> Packet<T> castPacket(Packet<?> input) {
-    return (Packet<T>) input;
-  }
+  private SwerveDriveConfig swerveConfig = new SwerveDriveConfig().withMechanism(null);
+  private SwerveDrive yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), "swerve/base"), swerveConfig);
+  ServeMotor serveRequests;
 
-  /*
-   * TODO: actually generate the json needed for this
-   * SwerveDriveConfig swerveConfig = new SwerveDriveConfig().withMechanism(null);
-   * SwerveDrive yagslDrive = SwerveParser.createSwerveDrive(new
-   * File(Filesystem.getDeployDirectory(), "swerve/base"), swerveConfig);
-   */
-  private <T> Optional<Packet<?>> executeRequest(Packet<T> packet) {
-    Optional<Packet<?>> returnValue = Optional.empty();
-    switch (packet.requestType) {
-      case GET:
-        break;
-      case POST:
-        break;
-      case LOG:
-        break;
-    }
-
-    return returnValue;
+  MotorDaemon() {
+    serveRequests = new ServeMotor();
   }
 
   @Override
@@ -111,17 +87,8 @@ public class MotorDaemon implements CommandFactory {
 
   @Override
   public void commandRun(Coroutine coroutine) {
-    while (!ServeMotor.requestOrder.isEmpty()) {
-      UUID iterationKey = ServeMotor.requestOrder.getFirst();
-      ServeMotor.returnHashMap.put(iterationKey, executeRequest(ServeMotor.requestHashMap.get(iterationKey)));
-      Telemetry.log("LatestServedPacket", iterationKey.toString());
-      coroutine.yield();
-    }
-  }
+    Entry<UUID, Packet> slice = serveRequests.getRequest();
 
-  @Override
-  public Command commandInvoke() {
-    // TODO Auto-generated method stub
-    return CommandFactory.super.commandInvoke();
+    serveRequests.returnList.put(slice.getKey(), slice.getValue().execute(yagslDrive, swerveConfig));
   }
 }

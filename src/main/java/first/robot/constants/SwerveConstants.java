@@ -1,5 +1,5 @@
 package first.robot.constants;
 
 public final class SwerveConstants {
-  public static final int SWERVE_CLIENT_COUNT = 5;
+  public static final int SWERVE_ITERATIONS_PER_RELEASE = 8;
 }
