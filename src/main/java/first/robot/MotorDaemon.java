@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.util.Map.Entry;
 import org.wpilib.command3.Coroutine;
+import org.wpilib.command3.Mechanism;
 import org.wpilib.system.Filesystem;
 import swervelib.commands3.SwerveParser;
 import yams.commands3.config.SwerveDriveConfig;
@@ -72,12 +73,16 @@ public class MotorDaemon implements CommandFactory {
     }
   }
 
-  private SwerveDriveConfig swerveConfig = new SwerveDriveConfig().withMechanism(null);
-  private SwerveDrive yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), "swerve/base"), swerveConfig);
+  private SwerveDriveConfig swerveConfig;
+  private SwerveDrive yagslDrive;
+  private Mechanism mechanism;
   ServeMotor serveRequests;
 
-  MotorDaemon() {
+  public MotorDaemon(Mechanism m) {
+    mechanism = m;
     serveRequests = new ServeMotor();
+    swerveConfig = new SwerveDriveConfig().withMechanism(mechanism);
+    yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), "swerve/base"), swerveConfig);
   }
 
   @Override
