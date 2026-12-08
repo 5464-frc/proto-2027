@@ -7,12 +7,12 @@ import org.wpilib.command3.Command;
 import org.wpilib.command3.Coroutine;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.hardware.hal.HALUtil;
-import dev.doglog.DogLog;
 
 /**
  * work around to having to deal with lambda expressions <br>
  * specify name, run function, and requireSet before invoking <br>
- * this is overly verbose relative to the documentation preferred syntax, but is easier to read <br>
+ * this is overly verbose relative to the documentation preferred syntax, but is
+ * easier to read <br>
  * implimentation specified in {@link examples/mechanisms/Command.java}
  */
 public interface CommandFactory {
@@ -65,8 +65,8 @@ public interface CommandFactory {
   }
 
   /**
-   * same as {@link commandInvoke}, but times the Command and logs to DogLog
-   * @param key name of DogLog.log
+   * same as {@link commandInvoke}, but times the Command
+   * 
    * @return
    */
   default Command timedCommandInvoke(@NonNull String key) {
@@ -76,10 +76,9 @@ public interface CommandFactory {
       }
 
       public void run(Coroutine coroutine) {
-        var startTime = HALUtil.getMonotonicTime();
+        // long startTime = HALUtil.getMonotonicTime();
         coroutine.await(commandInvoke());
-        var endTime = HALUtil.getMonotonicTime() - startTime;
-        DogLog.log(key, endTime, "nanosecond");
+        // long endTime = HALUtil.getMonotonicTime() - startTime;
       }
 
       public String name() {
