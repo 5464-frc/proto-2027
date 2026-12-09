@@ -78,11 +78,11 @@ public class MotorDaemon implements CommandFactory {
   private Mechanism mechanism;
   ServeMotor serveRequests;
 
-  public MotorDaemon(Mechanism m) {
+  public MotorDaemon(Mechanism m, String configPath) {
     mechanism = m;
     serveRequests = new ServeMotor();
     swerveConfig = new SwerveDriveConfig().withMechanism(mechanism);
-    yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), "swerve/base"), swerveConfig);
+    yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), configPath), swerveConfig);
   }
 
   @Override
