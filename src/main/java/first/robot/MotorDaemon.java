@@ -3,6 +3,7 @@ package first.robot;
 import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import org.wpilib.command3.Coroutine;
@@ -88,6 +89,11 @@ public class MotorDaemon implements CommandFactory {
   @Override
   public String commandName() {
     return "Motor Daemon Response / Updates";
+  }
+
+  @Override
+  public Set<Mechanism> commandRequired() {
+    return Set.of(mechanism);
   }
 
   @Override
