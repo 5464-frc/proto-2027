@@ -1,7 +1,9 @@
 package first.robot;
 
+import java.net.Authenticator.RequestorType;
 import java.util.Collections;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.NonNull;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Coroutine;
@@ -64,9 +66,31 @@ public interface CommandFactory {
     };
   }
 
+  default Command commandInvokeRepeatedly(BooleanSupplier repeatWhile) {
+    return new Command() {
+      @Override
+      public Set<Mechanism> requirements() {
+        return commandRequired();
+      }
+
+      @Override
+      public void run(Coroutine coroutine) {
+        while (repeatWhile.getAsBoolean() == true) {
+          commandRun(coroutine);
+          coroutine.yield();
+        }
+      }
+
+      @Override
+      public String name() {
+        return commandName();
+      }
+    };
+  }
+
   /**
    * same as {@link commandInvoke}, but times the Command
-   * 
+   *
    * @return
    */
   default Command timedCommandInvoke(@NonNull String key) {
