@@ -4,7 +4,6 @@ import java.net.Authenticator.RequestorType;
 import java.util.Collections;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
-import org.jspecify.annotations.NonNull;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Coroutine;
 import org.wpilib.command3.Mechanism;
@@ -93,7 +92,7 @@ public interface CommandFactory {
    *
    * @return
    */
-  default Command timedCommandInvoke(@NonNull String key) {
+  default Command timedCommandInvoke(String key) {
     return new Command() {
       public Set<Mechanism> requirements() {
         return commandRequired();

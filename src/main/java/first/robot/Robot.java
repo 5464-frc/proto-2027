@@ -10,7 +10,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import org.jspecify.annotations.NonNull;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.driverstation.DriverStation;
@@ -22,7 +21,6 @@ import org.wpilib.system.DataLogManager;
 import org.wpilib.telemetry.Telemetry;
 import first.robot.constants.SimulationConstants;
 import first.robot.mechanisms.SwerveMechanism;
-import first.robot.tweakable.LoggingTweakable;
 import first.robot.tweakable.SimulationTweakable;
 import yams.core.motorcontrollers.simulation.BatterySim;
 
@@ -51,7 +49,6 @@ public class Robot extends OpModeRobot {
       BatterySim.replaceSOCInterpolation(simulationTweakable.wornBatteryCurve);
       BatterySim.enableDischarge(SimulationConstants.BATTERY_CAPACITY_AH, SimulationConstants.BATTERY_NOMVOLT, SimulationConstants.BATTERY_NOMRES);
     }
-    Telemetry.log("Test Array (1)", new Double[] {0.1, 0.2, 0.3});
   }
 
   /**
