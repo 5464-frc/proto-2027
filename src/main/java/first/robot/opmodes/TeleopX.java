@@ -1,15 +1,64 @@
 package first.robot.opmodes;
 
+import java.util.Set;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Coroutine;
+import org.wpilib.command3.Mechanism;
+import org.wpilib.command3.button.CommandXboxController;
+import org.wpilib.command3.button.RobotModeTriggers;
+import org.wpilib.driverstation.XboxController;
 import org.wpilib.opmode.PeriodicOpMode;
 import org.wpilib.opmode.Teleop;
+import first.robot.CommandFactory;
 import first.robot.Robot;
+import first.robot.Packets;
+import first.robot.tweakable.InputTweakable;
+import yams.commands3.swerve.SwerveInputStream;
 
-@Teleop
-public class TeleopX extends PeriodicOpMode {
+@Teleop(name = "Angular Velocity Control")
+public class TeleopX extends PeriodicOpMode implements CommandFactory {
   private final Robot robot;
+  private final CommandXboxController driverXbox = new CommandXboxController(0);
+  private final SwerveInputStream driveStream;
 
   public TeleopX(Robot robot) {
+    XboxController hid = driverXbox.getController();
+    driveStream = robot.swerveMechanism.motorDaemon
+      .getInputStream(() -> -hid.getLeftY(), () -> -hid.getLeftX())
+      .withControllerRotationAxis(() -> -hid.getRightX())
+      .withDeadband(0.05)
+      .withAllianceRelativeControl();
+    RobotModeTriggers.teleop().whileTrue(commandInvoke());
+    driverXbox.menu().and(driverXbox.view()).onTrue(new Command() {
+      @Override
+      public Set<Mechanism> requirements() {
+        return Set.of();
+      }
+
+      @Override
+      public void run(Coroutine coroutine) {
+        robot.swerveMechanism.motorDaemon.handlePacket(new Packets.Zero());
+      }
+
+      @Override
+      public String name() {
+        return "Zero Odometry";
+      }
+    });
     this.robot = robot;
+  }
+
+  @Override
+  public String commandName() {
+    return "Drive Angular Velocity";
+  }
+
+  @Override
+  public void commandRun(Coroutine coroutine) {
+    while (true) {
+      robot.swerveMechanism.motorDaemon.handlePacket(new Packets.Drive(driveStream.get()));
+      coroutine.yield();
+    }
   }
 
   @Override

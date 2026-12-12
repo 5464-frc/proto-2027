@@ -1,6 +1,5 @@
 package first.robot;
 
-import java.net.Authenticator.RequestorType;
 import java.util.Collections;
 import java.util.Set;
 import java.util.function.BooleanSupplier;

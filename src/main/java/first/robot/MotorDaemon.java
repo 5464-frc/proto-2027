@@ -1,20 +1,19 @@
 package first.robot;
 
 import java.io.File;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedList;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
-import java.util.Map.Entry;
+import java.util.function.DoubleSupplier;
 import org.wpilib.command3.Coroutine;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.system.Filesystem;
-import io.avaje.jsonb.Json.Ignore;
+import first.robot.constants.SimulationConstants;
+import first.robot.Packets;
 import swervelib.commands3.SwerveParser;
+import yams.commands3.config.SmartMotorControllerConfig;
 import yams.commands3.config.SwerveDriveConfig;
 import yams.commands3.swerve.SwerveDrive;
+import yams.commands3.swerve.SwerveInputStream;
 
 public class MotorDaemon implements CommandFactory {
   /**
@@ -38,46 +37,46 @@ public class MotorDaemon implements CommandFactory {
     void execute(SwerveDrive sDrive, SwerveDriveConfig sDriveConfig);
   }
 
+  public final Packet PERIODIC_PACKET = new Packets.Periodic();
+  public final Packet ITERATE_PACKET = new Packets.Iterate();
+
   /**
    * ServeMotor
    * functions as a method for getting/sending data to YAGSL & other implimented
    * motor libraries
    * internally contains a packet format, response list, and handler
    */
-  private final class ServeMotor {
-    /**
-     * Packet
-     *
-     * GET Packets:
-     *
-     * POST Packets:
-     *
-     * LOG Packets:
-     */
-    private LinkedHashMap<UUID, Packet> requestList = new LinkedHashMap<>();
+  final class ServeMotor {
+    // ignore this warn because we use implimentation-specific access in the form of "poll"
+    private LinkedList<Packet> requestList = new LinkedList<>();
 
-    @SuppressWarnings("unused")
-    public UUID acceptRequest(Packet p) {
-      UUID latest = UUID.randomUUID();
-      requestList.put(latest, p);
-      return latest;
+    public void acceptRequest(Packet p) {
+      requestList.add(p);
     }
 
-    Entry<UUID, Packet> getRequest() {
-      return requestList.pollFirstEntry();
+    Packet getRequest() {
+      return requestList.poll();
     }
   }
 
   private SwerveDriveConfig swerveConfig;
   private SwerveDrive yagslDrive;
   private Mechanism mechanism;
+  private SmartMotorControllerConfig motorConfig;
   ServeMotor serveRequests;
 
   public MotorDaemon(Mechanism m, String configPath) {
     mechanism = m;
+    motorConfig = new SmartMotorControllerConfig(mechanism).withSimulationPeriod(SimulationConstants.SIMULATION_PERIOD);
     serveRequests = new ServeMotor();
     swerveConfig = new SwerveDriveConfig().withMechanism(mechanism);
-    yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), configPath), swerveConfig);
+    yagslDrive = SwerveParser.createSwerveDrive(new File(Filesystem.getDeployDirectory(), configPath), swerveConfig, motorConfig);
+  }
+
+  public void handlePacket(Packet p) {
+    if (p != null) {
+      p.execute(yagslDrive, swerveConfig);
+    }
   }
 
   @Override
@@ -92,7 +91,19 @@ public class MotorDaemon implements CommandFactory {
 
   @Override
   public void commandRun(Coroutine coroutine) {
-    Entry<UUID, Packet> slice = serveRequests.getRequest();
-    slice.getValue().execute(yagslDrive, swerveConfig);
+    handlePacket(serveRequests.getRequest());
+  }
+
+  // these have to be so specifically scoped because Notifier requires a function which accepts no arguments
+  public void periodic() {
+    handlePacket(PERIODIC_PACKET);
+  }
+
+  public void iterate() {
+    handlePacket(ITERATE_PACKET);
+  }
+
+  public SwerveInputStream getInputStream(DoubleSupplier x, DoubleSupplier y) {
+    return SwerveInputStream.of(yagslDrive, x, y);
   }
 }
