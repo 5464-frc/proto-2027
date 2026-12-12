@@ -3,34 +3,52 @@
 // the WPILib BSD license file in the root directory of this project.
 package first.robot;
 
-import org.wpilib.backend.NetworkTablesTelemetryBackend;
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Coroutine;
-import org.wpilib.command3.Mechanism;
+import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.UUID;
+import org.jspecify.annotations.NonNull;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.driverstation.DriverStation;
 import org.wpilib.epilogue.Epilogue;
 import org.wpilib.epilogue.Logged;
 import org.wpilib.framework.OpModeRobot;
-import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.hardware.hal.HALUtil;
 import org.wpilib.system.DataLogManager;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.telemetry.TelemetryBackend;
-import org.wpilib.telemetry.TelemetryTable;
-import first.robot.MotorDaemon.Packet;
+import first.robot.LogFactory.LogItem;
+import first.robot.LogFactory.Logger;
 import first.robot.constants.SimulationConstants;
 import first.robot.mechanisms.SwerveMechanism;
+import first.robot.tweakable.LoggingTweakable;
 import first.robot.tweakable.SimulationTweakable;
 import yams.core.motorcontrollers.simulation.BatterySim;
 
 @Logged
 public class Robot extends OpModeRobot {
+  // triggers
   SimTrigger sendPacket = new SimTrigger(false, "Send Packet");
   Trigger sendPacketTrigger = new Trigger(sendPacket.call());
-  Trigger periodic = new Trigger(() -> true);
+  // tweakables
   SimulationTweakable simulationTweakable;
+  LoggingTweakable loggingTweakable = new LoggingTweakable();
+  // mechanisms
   SwerveMechanism swerveMechanism = new SwerveMechanism();
+  // logging
+  LogFactory primaryLogging = new LogFactory();
+  Logger telemetryLogger = new Logger() {
+    public boolean isAcceptableType(Type t) {
+      return loggingTweakable.telemetryTypes.contains(t);
+    }
+
+    public void log(String name, LogFactory.LogItem<?> l) {
+      if (isAcceptableType(l.value.getClass())) {
+        Telemetry.log(name, l.value);
+      } else {
+        Telemetry.log(name, "attempted to log invalid type" + l.value.getClass().toString());
+      }
+    }
+  };
 
   /**
    * Constructs a new robot instance.

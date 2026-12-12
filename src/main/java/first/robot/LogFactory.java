@@ -1,6 +1,7 @@
 package first.robot;
 
 import java.lang.reflect.Type;
+import org.jspecify.annotations.NonNull;
 import first.robot.constants.GlobalConstants;
 
 /**
@@ -29,18 +30,26 @@ public class LogFactory {
     }
   }
 
+  <T> LogItem<T> newItem(@NonNull T value) {
+    return new LogItem<T>(value);
+  }
+
+  <T> LogItem<T> newItem(@NonNull T value, GenericLogLevel level) {
+    return new LogItem<T>(value, level);
+  }
+
   /**
    * LogItem
    */
-  public class LogItem<T> {
-    T value;
+  public final class LogItem<T> {
+    @NonNull T value;
     GenericLogLevel level = GlobalConstants.DEFAULT_LOG_LEVEL;
 
-    LogItem(T value) {
+    private LogItem(@NonNull T value) {
       this.value = value;
     }
 
-    LogItem(T value, GenericLogLevel level) {
+    private LogItem(@NonNull T value, GenericLogLevel level) {
       this.value = value;
       this.level = level;
     }
@@ -52,6 +61,6 @@ public class LogFactory {
   public interface Logger {
     boolean isAcceptableType(Type t);
 
-    void log(LogItem<?> l);
+    void log(String name, LogItem<?> l);
   }
 }

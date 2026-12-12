@@ -2,6 +2,10 @@ package first.robot.tweakable;
 
 import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
 
+/**
+ * Tweakables should be referred to through their instance in Robot.java
+ * SimulationTweakable
+ */
 public final class SimulationTweakable {
   public InterpolatingDoubleTreeMap wornBatteryCurve = new InterpolatingDoubleTreeMap();
 
