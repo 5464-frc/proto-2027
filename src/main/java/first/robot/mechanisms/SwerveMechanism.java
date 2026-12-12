@@ -5,7 +5,7 @@ import org.wpilib.command3.Mechanism;
 import first.robot.MotorDaemon;
 
 public class SwerveMechanism implements Mechanism {
-  MotorDaemon motorDaemon = new MotorDaemon(this,"swerve/base");
+  public MotorDaemon motorDaemon = new MotorDaemon(this,"swerve/base");
   BooleanSupplier pauseDaemon = () -> true;
 
   public SwerveMechanism() {

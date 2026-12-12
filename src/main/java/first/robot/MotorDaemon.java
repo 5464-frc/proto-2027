@@ -3,12 +3,15 @@ package first.robot;
 import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import org.wpilib.command3.Coroutine;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.system.Filesystem;
+import io.avaje.jsonb.Json.Ignore;
 import swervelib.commands3.SwerveParser;
 import yams.commands3.config.SwerveDriveConfig;
 import yams.commands3.swerve.SwerveDrive;
@@ -18,7 +21,7 @@ public class MotorDaemon implements CommandFactory {
    * RequestType
    * used to determine handling / logging of request in the associated packet.
    */
-  enum RequestType {
+  public enum RequestType {
     GET,
     POST,
     LOG
@@ -32,7 +35,7 @@ public class MotorDaemon implements CommandFactory {
   public interface Packet {
     RequestType getRequestType();
 
-    Packet execute(SwerveDrive sDrive, SwerveDriveConfig sDriveConfig);
+    void execute(SwerveDrive sDrive, SwerveDriveConfig sDriveConfig);
   }
 
   /**
@@ -41,7 +44,7 @@ public class MotorDaemon implements CommandFactory {
    * motor libraries
    * internally contains a packet format, response list, and handler
    */
-  private class ServeMotor {
+  private final class ServeMotor {
     /**
      * Packet
      *
@@ -50,22 +53,13 @@ public class MotorDaemon implements CommandFactory {
      * POST Packets:
      *
      * LOG Packets:
-     * T *should* be a LinkedHashMap<String,data>
-     * all items in map will be logged.
      */
-    private LinkedHashMap<UUID, Packet> requestList;
-    private HashMap<UUID, Packet> returnList;
-
-    ServeMotor() {
-      requestList = new LinkedHashMap<>();
-      returnList = new HashMap<>();
-    }
+    private LinkedHashMap<UUID, Packet> requestList = new LinkedHashMap<>();
 
     @SuppressWarnings("unused")
     public UUID acceptRequest(Packet p) {
       UUID latest = UUID.randomUUID();
       requestList.put(latest, p);
-      returnList.put(latest, null);
       return latest;
     }
 
@@ -99,7 +93,6 @@ public class MotorDaemon implements CommandFactory {
   @Override
   public void commandRun(Coroutine coroutine) {
     Entry<UUID, Packet> slice = serveRequests.getRequest();
-
-    serveRequests.returnList.put(slice.getKey(), slice.getValue().execute(yagslDrive, swerveConfig));
+    slice.getValue().execute(yagslDrive, swerveConfig);
   }
 }
